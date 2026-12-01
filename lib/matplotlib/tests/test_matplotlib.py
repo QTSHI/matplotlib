@@ -97,6 +97,20 @@ def test_get_executable_info_timeout(mock_check_output):
         matplotlib._get_executable_info.__wrapped__('python')
 
 
+@pytest.mark.parametrize("banner, expected", [
+    ("XeTeX 3.141592653-2.6-0.999996 (TeX Live 2024)\n", "0.999996"),
+    ("XeTeX 3.141592653-2.6-0.999997 (TeX Live 2025)\n", "0.999997"),
+    ("XeTeX 3.141592653-2.6-0.999998 (TeX Live 2026)\n", "0.999998"),
+])
+@patch('matplotlib.subprocess.check_output')
+def test_get_executable_info_xelatex_version(mock_check_output, banner, expected):
+    """XeTeX's banner revision is the trailing pair, not the ``2.6`` web2c id."""
+    mock_check_output.return_value = banner
+    info = matplotlib._get_executable_info.__wrapped__('xelatex')
+    assert str(info.version) == expected
+    assert info.executable == 'xelatex'
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific test")
 def test_configdir_uses_localappdata_on_windows(tmp_path):
     """Test that on Windows, config/cache dir uses LOCALAPPDATA for fresh installs."""

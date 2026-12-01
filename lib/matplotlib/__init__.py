@@ -374,8 +374,8 @@ def _get_executable_info(name):
     ----------
     name : str
         The executable to query.  The following values are currently supported:
-        "dvipng", "gs", "magick", "pdftocairo", "pdftops", "python" (for a test).
-        This list is subject to change without notice.
+        "dvipng", "gs", "magick", "pdftocairo", "pdftops", "xelatex",
+        "python" (for a test). This list is subject to change without notice.
 
     Returns
     -------
@@ -492,6 +492,13 @@ def _get_executable_info(name):
                 f"You have pdftops version {info.version} but the minimum "
                 f"version supported by Matplotlib is 3.0")
         return info
+    elif name == "xelatex":
+        # Banner: "XeTeX 3.141592653-2.6-0.999998 (TeX Live 2026)".
+        # The engine revision is the last dotted pair, not the "2.6" web2c id.
+        return impl(
+            ["xelatex", "-version"],
+            r"(?m)^XeTeX \d+\.\d+-\d+\.\d+-(\d+\.\d+)",
+        )
     elif name == "python":  # Used to test timeout
         return impl([sys.executable, "--version"], "(?m)^Python(?: .*)? (.+)", "3")
     else:

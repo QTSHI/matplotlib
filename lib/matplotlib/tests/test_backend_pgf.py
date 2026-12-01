@@ -115,6 +115,15 @@ try:
 except mpl.ExecutableNotFoundError:
     _old_gs_version = True
 
+# XeTeX 0.999998 (TeX Live 2026) antialiases a few pixels of the xelatex
+# figure differently from this baseline (reported RMS 1.003). XeTeX 0.999997
+# and older still match exactly. See gh-32505.
+try:
+    _new_xetex_version = \
+        mpl._get_executable_info('xelatex').version > parse_version('0.999997')
+except mpl.ExecutableNotFoundError:
+    _new_xetex_version = True
+
 
 # test compiling a figure to pdf with pdflatex
 @needs_pgf_pdflatex
@@ -156,7 +165,13 @@ def test_rcupdate():
                 'pgf.preamble': ('\\usepackage[utf8x]{inputenc}'
                                  '\\usepackage[T1]{fontenc}'
                                  '\\usepackage{sfmath}')}]
-    tol = [0, 13.2] if _old_gs_version else [0, 0]
+    # Keep a zero tolerance on the engines the baseline was produced with.
+    # Ghostscript < 9.50 only affects the pdflatex figure; TeX Live 2026
+    # only affects the xelatex figure.
+    tol = [
+        1.1 if _new_xetex_version else 0,
+        13.2 if _old_gs_version else 0,
+    ]
     for i, rc_set in enumerate(rc_sets):
         with mpl.rc_context(rc_set):
             for substring, pkg in [('sfmath', 'sfmath'), ('utf8x', 'ucs')]:
